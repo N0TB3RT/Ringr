@@ -4,6 +4,7 @@ import { SourceInput } from './components/SourceInput';
 import { WaveformStudio } from './components/WaveformStudio';
 import { ExportStudio } from './components/ExportStudio';
 import { Toast } from './components/Toast';
+import { ApkPromo } from './components/ApkPromo';
 import { AudioSession, WaveformData, ExportResult, ToastMessage } from './types';
 import { getWaveform } from './api';
 
@@ -185,6 +186,12 @@ export const App: React.FC = () => {
           )}
         </main>
       </div>
+
+      {/* APK promo — first visit on web only */}
+      <ApkPromo />
+
+      {/* APK promo — first visit on web only */}
+      <ApkPromo />
 
       {/* Toast Notifications */}
       <div className="fixed bottom-6 right-6 z-50 space-y-3">

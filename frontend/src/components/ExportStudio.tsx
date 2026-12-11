@@ -8,11 +8,8 @@ import {
   Music,
   CheckCircle2,
   Loader2,
-  ExternalLink,
   FileAudio,
   Share2,
-  Copy,
-  Settings2,
 } from 'lucide-react';
 import { AudioSession, ExportOptions, ExportResult } from '../types';
 import { exportAudio } from '../api';
@@ -47,7 +44,6 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportResult, setExportResult] = useState<ExportResult | null>(null);
   const [canShareFile, setCanShareFile] = useState(false);
-  const [copiedPath, setCopiedPath] = useState(false);
   const [isSettingRingtone, setIsSettingRingtone] = useState(false);
   const native = isNativeApp();
 
@@ -97,10 +93,6 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
       setCanShareFile(false);
     }
   }, [exportResult]);
-
-  const folderName =
-    mediaType === 'ringtones' ? 'Ringtones' : mediaType === 'alarms' ? 'Alarms' : 'Notifications';
-  const installPath = `Internal Storage/${folderName}`;
 
   const handleShare = async () => {
     if (!exportResult) return;
@@ -163,16 +155,6 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
       reader.onerror = reject;
       reader.readAsDataURL(blob);
     });
-
-  const handleCopyPath = async () => {
-    try {
-      await navigator.clipboard.writeText(installPath);
-      setCopiedPath(true);
-      setTimeout(() => setCopiedPath(false), 2000);
-    } catch {
-      // Clipboard unavailable
-    }
-  };
 
   return (
     <div className="glass-card p-6 sm:p-8 w-full space-y-6">
@@ -250,8 +232,8 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
         </button>
       </div>
 
-      {/* Android Media Category (Only shown if Android selected) */}
-      {platform === 'android' && (
+      {/* Android Media Category — only meaningful in the native app */}
+      {native && platform === 'android' && (
         <div className="space-y-2.5 p-4 rounded-xl bg-obsidian-900/40 border border-white/5">
           <label className="text-xs font-medium text-cream-300">Target Sound Category</label>
           <div className="grid grid-cols-3 gap-2">
@@ -371,58 +353,43 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
                 Share to phone
               </button>
             )}
-            {platform === 'android' && !native && (
-              <a
-                href="intent://settings#Intent;action=android.settings.SOUND_SETTINGS;end"
-                className="btn-secondary text-xs py-2.5 flex items-center justify-center gap-1.5"
-              >
-                <Settings2 className="w-3.5 h-3.5" />
-                Sound Settings
-              </a>
-            )}
-            {platform === 'android' && !native && (
-              <button
-                onClick={handleCopyPath}
-                className="btn-secondary text-xs py-2.5 flex items-center justify-center gap-1.5"
-              >
-                {copiedPath ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-                {copiedPath ? 'Copied!' : 'Copy folder'}
-              </button>
-            )}
           </div>
-          {platform === 'android' && (
+          {platform === 'android' && !native && (
             <p className="text-[11px] text-cream-400/60">
-              Paste into your file manager at <span className="font-mono text-violet-300">{installPath}</span>,
-              then pick it in Sound Settings.
+              Get the <a href="/ringr.apk?v=2" className="text-violet-300 underline">Ringr app</a> for one-tap setup.
             </p>
           )}
         </div>
       )}
 
-      {/* Device Setup Instructions */}
-      <div className="p-4 rounded-xl bg-obsidian-900/60 border border-white/5 text-xs text-cream-400/80 space-y-2">
-        <h4 className="font-semibold text-cream-200 flex items-center gap-1.5">
-          <FileAudio className="w-4 h-4 text-violet-400" />
-          How to install on your device:
-        </h4>
-        {platform === 'android' ? (
-          <ol className="list-decimal list-inside space-y-1 text-cream-400/70">
-            <li>Transfer the downloaded <strong className="text-cream-200">.mp3</strong> file to your Android phone (via USB, Google Drive, or Bluetooth).</li>
-            <li>Move it into the folder: <code className="bg-white/10 px-1.5 py-0.5 rounded text-violet-400 font-mono">Internal Storage / {mediaType === 'ringtones' ? 'Ringtones' : mediaType === 'alarms' ? 'Alarms' : 'Notifications'}</code>.</li>
-            <li>Open <strong className="text-cream-200">Settings &gt; Sound &amp; vibration</strong> and select your new custom sound.</li>
-          </ol>
-        ) : (
+      {/* Post-export guidance */}
+      {platform === 'ios' ? (
+        <div className="p-4 rounded-xl bg-obsidian-900/60 border border-white/5 text-xs text-cream-400/80 space-y-2">
+          <h4 className="font-semibold text-cream-200 flex items-center gap-1.5">
+            <FileAudio className="w-4 h-4 text-violet-400" />
+            How to install on your iPhone:
+          </h4>
           <ol className="list-decimal list-inside space-y-1 text-cream-400/70">
             <li>Connect your iPhone to your computer and open <strong className="text-cream-200">Finder</strong> (or iTunes).</li>
             <li>Drag the downloaded <strong className="text-cream-200">.m4r</strong> file into your iPhone under <strong className="text-cream-200">Tones</strong>.</li>
             <li>On your iPhone, go to <strong className="text-cream-200">Settings &gt; Sounds &amp; Haptics &gt; Ringtone</strong> to select it.</li>
           </ol>
-        )}
-      </div>
+        </div>
+      ) : !native ? (
+        <div className="p-4 rounded-xl bg-violet-400/10 border border-violet-400/25 text-xs text-cream-300/80 space-y-2">
+          <h4 className="font-semibold text-cream-100 flex items-center gap-1.5">
+            <Smartphone className="w-4 h-4 text-violet-400" />
+            Want one-tap setup?
+          </h4>
+          <p>
+            The <strong>Ringr app</strong> registers this sound and sets it as your ringtone
+            in two taps.{' '}
+            <a href="/ringr.apk?v=2" download className="text-violet-300 underline font-medium">
+              Download the APK
+            </a>
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 };
