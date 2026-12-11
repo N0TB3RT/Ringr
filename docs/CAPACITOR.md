@@ -71,6 +71,22 @@ Then create `android/keystore.properties` and wire `signingConfigs.release`
 in `app/build.gradle` (standard Capacitor release docs). Host the signed APK
 on GitHub Releases → set `VITE_APK_URL` → "Get APK" button appears.
 
+## Updating the hosted APK
+
+The site serves the APK at `https://ringr.duckdns.org/ringr.apk` (route in
+`backend/main.py`, file at `backend/static/ringr.apk` — gitignored).
+
+After rebuilding `app-debug.apk` (or a release APK):
+
+```powershell
+scp -i <key> frontend\android\app\build\outputs\apk\debug\app-debug.apk ubuntu@<ip>:/tmp/ringr.apk
+ssh -i <key> ubuntu@<ip> "sudo mv /tmp/ringr.apk /opt/ringr/backend/static/ringr.apk"
+```
+
+No restart needed — the route reads the file per request. The header "Get APK"
+button picks it up automatically (`VITE_APK_URL` can override the URL at build
+time, e.g. for a GitHub Release instead).
+
 ## Troubleshooting
 
 - **White screen / can't connect**: server must be reachable; check
