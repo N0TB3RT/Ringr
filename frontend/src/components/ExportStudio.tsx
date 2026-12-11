@@ -16,6 +16,9 @@ import {
 } from 'lucide-react';
 import { AudioSession, ExportOptions, ExportResult } from '../types';
 import { exportAudio } from '../api';
+import { isNativeApp } from '../native';
+import { RingrTones } from '../plugins';
+import { Filesystem, Directory } from '@capacitor/filesystem';
 
 interface ExportStudioProps {
   session: AudioSession;
@@ -44,6 +47,8 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
   const [exportResult, setExportResult] = useState<ExportResult | null>(null);
   const [canShareFile, setCanShareFile] = useState(false);
   const [copiedPath, setCopiedPath] = useState(false);
+  const [isSettingRingtone, setIsSettingRingtone] = useState(false);
+  const native = isNativeApp();
 
   const handleExport = async () => {
     setExportError(null);
@@ -111,6 +116,48 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
       // User cancelled share sheet or share failed — non-fatal
     }
   };
+
+  // Native app: register export in MediaStore and open the system picker
+  const handleSetAsSound = async () => {
+    if (!exportResult || isSettingRingtone) return;
+    setIsSettingRingtone(true);
+    try {
+      const res = await fetch(exportResult.download_url);
+      const blob = await res.blob();
+      const base64 = await blobToBase64(blob);
+      const cachePath = `ringr_exports/${exportResult.filename}`;
+      await Filesystem.writeFile({
+        path: cachePath,
+        data: base64,
+        directory: Directory.Cache,
+        recursive: true,
+      });
+      await RingrTones.setRingtone({
+        path: cachePath,
+        fileName: exportResult.filename,
+        category: mediaType,
+      });
+      onExportComplete({
+        ...exportResult,
+        filename: exportResult.filename,
+      });
+    } catch (err: any) {
+      setExportError(err?.message || 'Failed to set sound. Try Download instead.');
+    } finally {
+      setIsSettingRingtone(false);
+    }
+  };
+
+  const blobToBase64 = (blob: Blob): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        resolve(result.split(',')[1] || '');
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
 
   const handleCopyPath = async () => {
     try {
@@ -278,6 +325,29 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
           </div>
           <p className="text-xs text-cream-400/80 font-mono break-all">{exportResult.filename}</p>
 
+          {/* Native app: one-tap register + system picker */}
+          {native && platform === 'android' && (
+            <button
+              onClick={handleSetAsSound}
+              disabled={isSettingRingtone}
+              className="btn-primary w-full py-3 text-sm flex items-center justify-center gap-2"
+            >
+              {isSettingRingtone ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Smartphone className="w-4 h-4" />
+              )}
+              {isSettingRingtone
+                ? 'Registering...'
+                : `Set as ${mediaType === 'ringtones' ? 'Ringtone' : mediaType === 'alarms' ? 'Alarm' : 'Notification'}`}
+            </button>
+          )}
+          {native && platform === 'android' && (
+            <p className="text-[11px] text-cream-400/60 -mt-1">
+              Registers the sound and opens Android's picker — tap OK to confirm.
+            </p>
+          )}
+
           <div className="grid grid-cols-2 gap-2">
             <a
               href={exportResult.download_url}
@@ -296,7 +366,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
                 Share to phone
               </button>
             )}
-            {platform === 'android' && (
+            {platform === 'android' && !native && (
               <a
                 href="intent://settings#Intent;action=android.settings.SOUND_SETTINGS;end"
                 className="btn-secondary text-xs py-2.5 flex items-center justify-center gap-1.5"
@@ -305,7 +375,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
                 Sound Settings
               </a>
             )}
-            {platform === 'android' && (
+            {platform === 'android' && !native && (
               <button
                 onClick={handleCopyPath}
                 className="btn-secondary text-xs py-2.5 flex items-center justify-center gap-1.5"
