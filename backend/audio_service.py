@@ -236,6 +236,8 @@ def download_youtube_audio(url: str, audio_id: str) -> Tuple[Path, Dict[str, Any
         "noplaylist": True,
         "socket_timeout": 30,
         "retries": 3,
+        # YouTube's JS challenge (EJS) needs a JS runtime (deno) + remote solver
+        "remote_components": {"ejs": "github"},
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",

@@ -13,7 +13,12 @@ EMAIL="${EMAIL:-}"     # Let's Encrypt email (optional but recommended)
 echo "==> Installing system packages"
 apt-get update
 apt-get install -y --no-install-recommends \
-  nginx certbot python3 python3-venv python3-pip ffmpeg git curl
+  nginx certbot python3 python3-venv python3-pip ffmpeg git curl unzip
+
+# Deno — required by yt-dlp's EJS challenge solver for YouTube
+if ! command -v deno >/dev/null 2>&1; then
+  curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh
+fi
 
 # Node.js 20 (for building the frontend on the server)
 if ! command -v node >/dev/null 2>&1; then
