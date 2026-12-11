@@ -28,3 +28,6 @@ frontend/tsconfig.tsbuildinfo
 
 # YouTube session cookies (secret)
 cookies.txt
+
+# Android APK artifact (uploaded to server separately)
+backend/static/ringr.apk

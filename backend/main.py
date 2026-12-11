@@ -409,6 +409,19 @@ def download_export(filename: str):
     )
 
 
+@app.get("/ringr.apk")
+def download_apk():
+    """Serve the Android APK for direct download (Capacitor build)."""
+    apk_path = BASE_DIR / "static" / "ringr.apk"
+    if not apk_path.exists():
+        raise HTTPException(status_code=404, detail="APK not available yet")
+    return FileResponse(
+        path=str(apk_path),
+        media_type="application/vnd.android.package-archive",
+        filename="ringr.apk",
+    )
+
+
 @app.get("/.well-known/assetlinks.json")
 def assetlinks():
     """Android TWA verification — serve ASSETLINKS_JSON env var or static file."""

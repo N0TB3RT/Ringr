@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Sparkles, Download, Smartphone } from 'lucide-react';
 import { canInstall, onInstallStateChange, promptInstall } from '../pwa';
 
-// Set VITE_APK_URL at build time to show a "Get APK" button pointing at the GitHub Release
-const APK_URL: string | undefined = import.meta.env.VITE_APK_URL;
+// APK served by the backend at /ringr.apk; VITE_APK_URL overrides (e.g. GitHub Release)
+const APK_URL: string = import.meta.env.VITE_APK_URL || '/ringr.apk';
 
 export const Header: React.FC = () => {
   const [installable, setInstallable] = useState(canInstall());
