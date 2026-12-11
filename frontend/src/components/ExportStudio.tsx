@@ -17,6 +17,7 @@ import {
 import { AudioSession, ExportOptions, ExportResult } from '../types';
 import { exportAudio } from '../api';
 import { isNativeApp } from '../native';
+import { Capacitor } from '@capacitor/core';
 import { RingrTones } from '../plugins';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
@@ -120,6 +121,10 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
   // Native app: register export in MediaStore and open the system picker
   const handleSetAsSound = async () => {
     if (!exportResult || isSettingRingtone) return;
+    if (!Capacitor.isPluginAvailable('RingrTones')) {
+      setExportError('RingrTones plugin missing — reinstall the latest APK.');
+      return;
+    }
     setIsSettingRingtone(true);
     try {
       const res = await fetch(exportResult.download_url);

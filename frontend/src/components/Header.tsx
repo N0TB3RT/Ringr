@@ -3,7 +3,7 @@ import { Sparkles, Download, Smartphone } from 'lucide-react';
 import { canInstall, onInstallStateChange, promptInstall } from '../pwa';
 
 // APK served by the backend at /ringr.apk; VITE_APK_URL overrides (e.g. GitHub Release)
-const APK_URL: string = import.meta.env.VITE_APK_URL || '/ringr.apk';
+const APK_URL: string = import.meta.env.VITE_APK_URL || '/ringr.apk?v=2';
 
 export const Header: React.FC = () => {
   const [installable, setInstallable] = useState(canInstall());

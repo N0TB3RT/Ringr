@@ -419,6 +419,7 @@ def download_apk():
         path=str(apk_path),
         media_type="application/vnd.android.package-archive",
         filename="ringr.apk",
+        headers={"Cache-Control": "no-store"},
     )
 
 
