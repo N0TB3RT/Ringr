@@ -132,7 +132,7 @@ export const App: React.FC = () => {
                   Craft your perfect <span className="text-gradient-animated">sound</span>
                 </h2>
                 <p className="text-cream-300/70 text-sm sm:text-base leading-relaxed">
-                  Extract crystal-clear audio from YouTube or upload local tracks. Trim to exact seconds, tune fades, and export production-ready ringtones for Android and iOS.
+                  Paste a YouTube, TikTok, SoundCloud or Spotify link — or upload a local track. Trim to exact seconds, tune fades, and export production-ready ringtones for Android and iOS.
                 </p>
               </div>
 
@@ -186,9 +186,6 @@ export const App: React.FC = () => {
           )}
         </main>
       </div>
-
-      {/* APK promo — first visit on web only */}
-      <ApkPromo />
 
       {/* APK promo — first visit on web only */}
       <ApkPromo />

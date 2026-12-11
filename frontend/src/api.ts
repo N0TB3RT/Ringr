@@ -19,8 +19,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function importFromYouTube(url: string): Promise<AudioSession> {
-  return fetchJson<AudioSession>(`${API_BASE}/import/youtube`, {
+export async function importFromUrl(url: string): Promise<AudioSession> {
+  return fetchJson<AudioSession>(`${API_BASE}/import/url`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url }),

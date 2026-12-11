@@ -3,7 +3,7 @@ export interface AudioSession {
   title: string;
   filename: string;
   file_path: string;
-  source: 'youtube' | 'upload';
+  source: string;
   thumbnail: string;
   uploader: string;
   original_url: string;

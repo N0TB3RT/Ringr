@@ -19,7 +19,8 @@ from audio_service import (
     PROJECT_ROOT,
     UPLOADS_DIR,
     apply_audio_filters,
-    download_youtube_audio,
+    detect_source,
+    download_stream_audio,
     find_executable,
     FFMPEG_PATH,
     FFPROBE_PATH,
@@ -27,6 +28,7 @@ from audio_service import (
     get_waveform_peaks,
     register_audio_session,
     sanitize_filename,
+    resolve_stream_url,
 )
 
 app = FastAPI(
@@ -85,6 +87,10 @@ class YouTubeImportRequest(BaseModel):
     url: str
 
 
+class ImportUrlRequest(BaseModel):
+    url: str
+
+
 class ExportRequest(BaseModel):
     audio_id: str
     title: str = "My Ringtone"
@@ -121,33 +127,38 @@ def health_check():
     }
 
 
-@app.post("/api/import/youtube")
-async def import_youtube(request: YouTubeImportRequest, http_request: Request):
-    """Import audio track from a YouTube URL via yt-dlp."""
+@app.post("/api/import/url")
+async def import_url(request: ImportUrlRequest, http_request: Request):
+    """Import audio from any yt-dlp compatible URL (YouTube, TikTok, SoundCloud, ...).
+    Spotify/Apple Music links are resolved to a YouTube search automatically."""
     await require_api_key(http_request)
     rate_limit_import(http_request)
     url = request.url.strip()
     if not url:
-        raise HTTPException(status_code=400, detail="YouTube URL cannot be empty")
+        raise HTTPException(status_code=400, detail="URL cannot be empty")
 
     audio_id = str(uuid.uuid4())[:12]
+    source = detect_source(url)
 
     try:
         # Run in threadpool to prevent blocking async event loop during network/ffmpeg download
-        file_path, meta = await asyncio.to_thread(download_youtube_audio, url, audio_id)
+        dl_url = await asyncio.to_thread(resolve_stream_url, url)
+        file_path, meta = await asyncio.to_thread(download_stream_audio, dl_url, audio_id, source)
 
         session = await asyncio.to_thread(
             register_audio_session,
             audio_id=audio_id,
             file_path=file_path,
             title=meta["title"],
-            source="youtube",
+            source=source,
             thumbnail=meta.get("thumbnail"),
             uploader=meta.get("uploader"),
             original_url=url,
         )
 
         return JSONResponse(status_code=200, content=session)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         # Clean up partial files if error
         for p in UPLOADS_DIR.glob(f"{audio_id}.*"):
@@ -155,7 +166,13 @@ async def import_youtube(request: YouTubeImportRequest, http_request: Request):
                 p.unlink()
             except Exception:
                 pass
-        raise HTTPException(status_code=500, detail=f"Failed to import YouTube audio: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to import audio: {str(e)}")
+
+
+@app.post("/api/import/youtube")
+async def import_youtube(request: YouTubeImportRequest, http_request: Request):
+    """Backwards-compatible alias for /api/import/url."""
+    return await import_url(ImportUrlRequest(url=request.url), http_request)
 
 
 @app.post("/api/import/upload")

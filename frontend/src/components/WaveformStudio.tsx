@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Scissors,
   RotateCcw,
+  Music,
 } from 'lucide-react';
 import { AudioSession, WaveformData } from '../types';
 
@@ -478,6 +479,16 @@ export const WaveformStudio: React.FC<WaveformStudioProps> = ({
     return `${mins}:${secs.toString().padStart(2, '0')}.${ms}`;
   };
 
+  const sourceLabels: Record<string, string> = {
+    youtube: 'YouTube',
+    tiktok: 'TikTok',
+    soundcloud: 'SoundCloud',
+    spotify: 'Spotify',
+    apple_music: 'Apple Music',
+    upload: 'Upload',
+  };
+  const sourceLabel = sourceLabels[session.source] || 'Link';
+
   return (
     <div className="glass-card p-5 sm:p-6 space-y-5">
       {/* Header */}
@@ -490,6 +501,39 @@ export const WaveformStudio: React.FC<WaveformStudioProps> = ({
           <Scissors className="w-3.5 h-3.5 text-violet-400" />
           {formatTime(trimStart)} → {formatTime(trimStart + trimDuration)} ({trimDuration.toFixed(1)}s)
         </div>
+      </div>
+
+      {/* Track info */}
+      <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/5">
+        {session.thumbnail ? (
+          <img
+            src={session.thumbnail}
+            alt=""
+            className="w-11 h-11 rounded-lg object-cover shrink-0 ring-1 ring-white/10"
+          />
+        ) : (
+          <div className="w-11 h-11 rounded-lg bg-violet-500/15 flex items-center justify-center shrink-0">
+            <Music className="w-5 h-5 text-violet-400" />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-cream-50 truncate">{session.title}</p>
+          <p className="text-xs text-cream-400/60 truncate">
+            {session.uploader}
+            {session.uploader && sourceLabel ? ' · ' : ''}
+            {sourceLabel}
+          </p>
+        </div>
+        {session.original_url && (
+          <a
+            href={session.original_url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-[11px] text-violet-300/80 hover:text-violet-200 shrink-0"
+          >
+            Source ↗
+          </a>
+        )}
       </div>
 
       {/* Waveform Canvas */}

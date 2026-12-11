@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Youtube, UploadCloud, Link2, Loader2, Music, AlertCircle } from 'lucide-react';
+import { Link2, UploadCloud, Loader2, Music, AlertCircle } from 'lucide-react';
 import { AudioSession } from '../types';
 
 interface SourceInputProps {
@@ -15,39 +15,48 @@ export const SourceInput: React.FC<SourceInputProps> = ({
   isLoading = false,
   loadingMessage = '',
 }) => {
-  const [activeTab, setActiveTab] = useState<'youtube' | 'upload'>('youtube');
-  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [activeTab, setActiveTab] = useState<'link' | 'upload'>('link');
+  const [mediaUrl, setMediaUrl] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleYouTubeSubmit = async (e: React.FormEvent) => {
+  const handleLinkSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!youtubeUrl.trim() || isLoading) return;
+    if (!mediaUrl.trim() || isLoading) return;
 
     setError(null);
-    onLoadingChange(true, 'Fetching audio from YouTube...');
+    onLoadingChange(true, 'Fetching audio...');
 
     try {
-      const res = await fetch('/api/import/youtube', {
+      const res = await fetch('/api/import/url', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: youtubeUrl.trim() }),
+        body: JSON.stringify({ url: mediaUrl.trim() }),
       });
 
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.detail || 'Failed to import YouTube video');
+        throw new Error(err.detail || 'Failed to import audio');
       }
 
       const session: AudioSession = await res.json();
       onImportSuccess(session);
     } catch (err: any) {
-      setError(err.message || 'An error occurred while importing YouTube audio.');
+      setError(err.message || 'An error occurred while importing audio.');
     } finally {
       onLoadingChange(false, '');
     }
   };
+
+  const urlHost = (() => {
+    try {
+      return new URL(mediaUrl.trim()).hostname.toLowerCase();
+    } catch {
+      return '';
+    }
+  })();
+  const isBridgedSource = urlHost.includes('spotify') || urlHost.includes('music.apple.com');
 
   const handleFileUpload = async (file: File) => {
     if (!file || isLoading) return;
@@ -95,21 +104,21 @@ export const SourceInput: React.FC<SourceInputProps> = ({
         <div
           className="absolute top-1.5 bottom-1.5 rounded-xl bg-gradient-to-r from-violet-500/80 to-fuchsia-500/80 shadow-lg shadow-fuchsia-500/25 transition-[left] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
           style={{
-            left: activeTab === 'youtube' ? '6px' : 'calc(50% + 4px)',
+            left: activeTab === 'link' ? '6px' : 'calc(50% + 4px)',
             width: 'calc(50% - 10px)',
           }}
         />
         <button
-          onClick={() => !isLoading && setActiveTab('youtube')}
+          onClick={() => !isLoading && setActiveTab('link')}
           disabled={isLoading}
           className={`relative z-10 flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold transition-colors duration-300 ${
-            activeTab === 'youtube'
+            activeTab === 'link'
               ? 'text-white'
               : 'text-cream-400 hover:text-cream-200'
           } ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
         >
-          <Youtube className={`w-4 h-4 transition-transform duration-300 ${activeTab === 'youtube' ? 'scale-110' : ''}`} />
-          YouTube Link
+          <Link2 className={`w-4 h-4 transition-transform duration-300 ${activeTab === 'link' ? 'scale-110' : ''}`} />
+          Link
         </button>
         <button
           onClick={() => !isLoading && setActiveTab('upload')}
@@ -143,22 +152,27 @@ export const SourceInput: React.FC<SourceInputProps> = ({
         </div>
       )}
 
-      {activeTab === 'youtube' ? (
-        <form onSubmit={handleYouTubeSubmit} className="space-y-4">
+      {activeTab === 'link' ? (
+        <form onSubmit={handleLinkSubmit} className="space-y-4">
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-cream-400/60">
               <Link2 className="w-5 h-5" />
             </div>
             <input
               type="url"
-              value={youtubeUrl}
-              onChange={(e) => setYoutubeUrl(e.target.value)}
-              placeholder="Paste YouTube video link (e.g. https://youtube.com/watch?v=...)"
+              value={mediaUrl}
+              onChange={(e) => setMediaUrl(e.target.value)}
+              placeholder="Paste a link — YouTube, TikTok, SoundCloud, Spotify…"
               className="input-studio pl-12 pr-4 py-3.5 text-base"
               required
               disabled={isLoading}
             />
           </div>
+          {isBridgedSource && (
+            <p className="text-xs text-center text-violet-300/80 bg-violet-500/10 border border-violet-400/20 rounded-lg py-2 px-3">
+              This source is protected — we'll find the matching audio on YouTube automatically.
+            </p>
+          )}
           <button type="submit" className="btn-primary w-full py-3.5 text-base" disabled={isLoading}>
             {isLoading ? (
               <span className="flex items-center gap-2">
@@ -170,7 +184,7 @@ export const SourceInput: React.FC<SourceInputProps> = ({
             )}
           </button>
           <p className="text-xs text-center text-cream-400/50">
-            Supports YouTube, SoundCloud, and other yt-dlp compatible media links.
+            Works with YouTube, TikTok, SoundCloud, Spotify, Apple Music and other supported links.
           </p>
         </form>
       ) : (

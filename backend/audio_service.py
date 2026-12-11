@@ -7,10 +7,12 @@ import shutil
 import struct
 import subprocess
 import time
+import urllib.request
 import uuid
 import wave
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import quote, urlparse
 
 from mutagen.id3 import ID3, COMM, TIT2, TPE1, TALB
 
@@ -221,9 +223,103 @@ def sanitize_filename(name: str) -> str:
     return clean[:60] if clean else "ringtone"
 
 
-def download_youtube_audio(url: str, audio_id: str) -> Tuple[Path, Dict[str, Any]]:
+def detect_source(url: str) -> str:
+    """Classify a media URL by hostname."""
+    try:
+        host = urlparse(url.strip()).netloc.lower()
+    except Exception:
+        return "generic"
+    if "spotify" in host:
+        return "spotify"
+    if "music.apple.com" in host:
+        return "apple_music"
+    if "youtube.com" in host or "youtu.be" in host:
+        return "youtube"
+    if "tiktok.com" in host:
+        return "tiktok"
+    if "soundcloud.com" in host:
+        return "soundcloud"
+    return "generic"
+
+
+def _http_get_json(url: str, timeout: int = 15) -> Optional[Dict[str, Any]]:
+    req = urllib.request.Request(url, headers={"User-Agent": "Ringr/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", "replace"))
+
+
+def _http_get_text(url: str, timeout: int = 15) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; Ringr/1.0)"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", "replace")
+
+
+def _fetch_spotify_meta(url: str) -> Optional[Dict[str, str]]:
+    """Spotify oEmbed (no auth) gives us title + artist for the YouTube search."""
+    try:
+        data = _http_get_json(f"https://open.spotify.com/oembed?url={quote(url, safe='')}")
+        title = (data or {}).get("title", "")
+        artist = (data or {}).get("author_name", "")
+        if title:
+            return {"title": title, "artist": artist}
+    except Exception:
+        pass
+    return None
+
+
+def _fetch_apple_music_meta(url: str) -> Optional[Dict[str, str]]:
+    """Apple Music pages embed schema.org JSON-LD with the track name + artist."""
+    try:
+        html = _http_get_text(url)
+        for block in re.findall(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', html, re.S):
+            try:
+                data = json.loads(block.strip())
+            except Exception:
+                continue
+            candidates = data if isinstance(data, list) else [data]
+            for item in candidates:
+                if not isinstance(item, dict):
+                    continue
+                t = str(item.get("@type", ""))
+                by_artist = item.get("byArtist") or item.get("artist") or {}
+                if isinstance(by_artist, list):
+                    by_artist = by_artist[0] if by_artist else {}
+                artist = by_artist.get("name", "") if isinstance(by_artist, dict) else ""
+                name = item.get("name", "")
+                if name and ("Music" in t or by_artist or artist):
+                    return {"title": name, "artist": artist or ""}
+    except Exception:
+        pass
+    return None
+
+
+def resolve_stream_url(url: str) -> str:
     """
-    Download best audio from YouTube URL using yt-dlp.
+    DRM-protected sources (Spotify, Apple Music) can't be downloaded directly.
+    Resolve their metadata, then return a yt-dlp 'ytsearch' query so the normal
+    pipeline fetches the matching audio from YouTube. Other URLs pass through.
+    """
+    source = detect_source(url)
+    meta = None
+    if source == "spotify":
+        meta = _fetch_spotify_meta(url)
+    elif source == "apple_music":
+        meta = _fetch_apple_music_meta(url)
+
+    if source in ("spotify", "apple_music"):
+        if not meta:
+            raise ValueError(
+                "Couldn't read track info from that link — try pasting a YouTube, TikTok or SoundCloud link instead."
+            )
+        query = f"{meta['title']} {meta['artist']}".strip()
+        return f"ytsearch1:{query}"
+    return url
+
+
+def download_stream_audio(url: str, audio_id: str, source: Optional[str] = None) -> Tuple[Path, Dict[str, Any]]:
+    """
+    Download best audio from a media URL using yt-dlp (YouTube, TikTok,
+    SoundCloud, ytsearch queries, and other yt-dlp compatible sites).
     Returns (file_path, metadata_dict).
     """
     output_template = str(UPLOADS_DIR / f"{audio_id}.%(ext)s")
@@ -277,8 +373,8 @@ def download_youtube_audio(url: str, audio_id: str) -> Tuple[Path, Dict[str, Any
     if not possible_path.exists():
         raise FileNotFoundError("Audio file was not created after yt-dlp download")
 
-    title = info.get("title", "YouTube Audio")
-    uploader = info.get("uploader") or info.get("channel", "YouTube")
+    title = info.get("title", "Stream Audio")
+    uploader = info.get("uploader") or info.get("channel") or info.get("uploader_id") or "Unknown"
     thumbnail = info.get("thumbnail", "")
     duration = info.get("duration", 0.0)
 
@@ -287,7 +383,7 @@ def download_youtube_audio(url: str, audio_id: str) -> Tuple[Path, Dict[str, Any
         "uploader": uploader,
         "thumbnail": thumbnail,
         "duration": float(duration) if duration else 0.0,
-        "source": "youtube",
+        "source": source or detect_source(url),
         "original_url": url,
     }
 
