@@ -8,8 +8,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+        // Must register before super.onCreate() — the bridge loads the page there
         registerPlugin(RingrTonesPlugin.class);
+        super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
 }
