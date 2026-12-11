@@ -38,6 +38,22 @@ npm ci
 npm run build
 cd ..
 
+echo "==> Opening firewall ports 80/443 (Oracle images REJECT non-SSH by default)"
+# Insert ACCEPT rules before the catch-all REJECT, then persist across reboots
+iptables -C INPUT -p tcp --dport 80 -j ACCEPT 2>/dev/null || iptables -I INPUT 5 -p tcp --dport 80 -j ACCEPT
+iptables -C INPUT -p tcp --dport 443 -j ACCEPT 2>/dev/null || iptables -I INPUT 5 -p tcp --dport 443 -j ACCEPT
+apt-get install -y iptables-persistent
+netfilter-persistent save
+
+echo "==> Adding 2G swap (recommended on VM.Standard.E2.1.Micro / 1GB RAM shapes)"
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 echo "==> Installing systemd service"
 cp deploy/ringr.service /etc/systemd/system/ringr.service
 mkdir -p backend/static/uploads backend/static/exports backend/static/waveforms
@@ -45,7 +61,8 @@ systemctl daemon-reload
 systemctl enable --now ringr
 
 echo "==> Configuring nginx"
-cp deploy/nginx.conf /etc/nginx/sites-available/ringr
+# Inject the domain so certbot's nginx installer can find the server block
+sed "s/server_name _;/server_name ${DOMAIN:-_};/" deploy/nginx.conf > /etc/nginx/sites-available/ringr
 ln -sf /etc/nginx/sites-available/ringr /etc/nginx/sites-enabled/ringr
 rm -f /etc/nginx/sites-enabled/default
 nginx -t
