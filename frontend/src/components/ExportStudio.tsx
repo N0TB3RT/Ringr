@@ -17,6 +17,7 @@ import { isNativeApp } from '../native';
 import { Capacitor } from '@capacitor/core';
 import { RingrTones } from '../plugins';
 import { Filesystem, Directory } from '@capacitor/filesystem';
+import { AdSlot } from './AdSlot';
 
 interface ExportStudioProps {
   session: AudioSession;
@@ -68,14 +69,6 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
       const result = await exportAudio(options);
       setExportResult(result);
       onExportComplete(result);
-
-      // Trigger automatic browser download
-      const link = document.createElement('a');
-      link.href = result.download_url;
-      link.download = result.filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
     } catch (err: any) {
       setExportError(err.message || 'Failed to export audio.');
     } finally {
@@ -335,6 +328,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
             </p>
           )}
 
+          <AdSlot />
           <div className="grid grid-cols-2 gap-2">
             <a
               href={exportResult.download_url}

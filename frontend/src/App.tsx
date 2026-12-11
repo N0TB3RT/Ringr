@@ -87,7 +87,7 @@ export const App: React.FC = () => {
     addToast(
       'success',
       'Export Successful!',
-      `${result.filename} (${(result.file_size_bytes / 1024).toFixed(1)} KB) downloaded.`
+      `${result.filename} (${(result.file_size_bytes / 1024).toFixed(1)} KB) is ready — download it or set it as a sound.`
     );
   }, [addToast]);
 
