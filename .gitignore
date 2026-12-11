@@ -25,3 +25,6 @@ NUL
 # Bundled ffmpeg binaries (too large for git; installed via apt on server)
 tools/ffmpeg/*.exe
 frontend/tsconfig.tsbuildinfo
+
+# YouTube session cookies (secret)
+cookies.txt
