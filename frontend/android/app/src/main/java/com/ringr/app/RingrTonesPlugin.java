@@ -3,11 +3,13 @@ package com.ringr.app;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.media.MediaScannerConnection;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -63,12 +65,65 @@ public class RingrTonesPlugin extends Plugin {
             return;
         }
 
-        launchPicker(activity, inserted, category, fileName);
+        // Nudge the media scanner so MIUI/EMUI index the new ringtone immediately
+        scanPublicCopy(activity, fileName, mime);
 
         JSObject ret = new JSObject();
         ret.put("uri", inserted.toString());
-        ret.put("pickerLaunched", true);
+
+        if (isMiui()) {
+            // MIUI's ringtone picker is unreliable — open Sound settings instead,
+            // the sound is already in the Ringtones collection.
+            openSoundSettings(activity);
+            ret.put("soundSettingsOpened", true);
+        } else {
+            launchPicker(activity, inserted, category, fileName);
+            ret.put("pickerLaunched", true);
+        }
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openSoundSettings(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("No activity available");
+            return;
+        }
+        openSoundSettings(activity);
+        JSObject ret = new JSObject();
+        ret.put("opened", true);
+        call.resolve(ret);
+    }
+
+    private void openSoundSettings(Activity activity) {
+        Intent intent = new Intent(Settings.ACTION_SOUND_SETTINGS);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        activity.startActivity(intent);
+    }
+
+    private boolean isMiui() {
+        String mfr = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase();
+        String brand = Build.BRAND == null ? "" : Build.BRAND.toLowerCase();
+        return mfr.contains("xiaomi") || brand.contains("xiaomi")
+                || brand.contains("redmi") || brand.contains("poco");
+    }
+
+    private void scanPublicCopy(Activity activity, String displayName, String mime) {
+        try {
+            File publicFile = new File(
+                    Environment.getExternalStorageDirectory(),
+                    Environment.DIRECTORY_RINGTONES + "/" + displayName);
+            if (publicFile.exists()) {
+                MediaScannerConnection.scanFile(
+                        activity,
+                        new String[]{publicFile.getAbsolutePath()},
+                        new String[]{mime},
+                        null);
+            }
+        } catch (Exception ignored) {
+            // Non-fatal — picker may still work
+        }
     }
 
     private Uri insertIntoMediaStore(File src, String displayName, String mime, String category) {

@@ -331,7 +331,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
           )}
           {native && platform === 'android' && (
             <p className="text-[11px] text-cream-400/60 -mt-1">
-              Registers the sound and opens Android's picker — tap OK to confirm.
+              Registers the sound, then opens the picker (Sound settings on Xiaomi) — confirm to finish.
             </p>
           )}
 
