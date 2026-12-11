@@ -1,19 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { Sparkles, Download, Smartphone } from 'lucide-react';
-import { canInstall, onInstallStateChange, promptInstall } from '../pwa';
+import React from 'react';
+import { Sparkles, Smartphone } from 'lucide-react';
+import { isNativeApp } from '../native';
 
 // APK served by the backend at /ringr.apk; VITE_APK_URL overrides (e.g. GitHub Release)
 const APK_URL: string = import.meta.env.VITE_APK_URL || '/ringr.apk?v=2';
 
 export const Header: React.FC = () => {
-  const [installable, setInstallable] = useState(canInstall());
-
-  useEffect(() => onInstallStateChange(() => setInstallable(canInstall())), []);
-
-  const handleInstall = async () => {
-    await promptInstall();
-  };
-
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/5 bg-obsidian-950/70 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -43,25 +35,15 @@ export const Header: React.FC = () => {
             <span>Android & iOS Ready</span>
           </div>
 
-          {APK_URL && (
+          {!isNativeApp() && APK_URL && (
             <a
               href={APK_URL}
-              className="btn-secondary text-xs py-2 px-3 flex items-center gap-1.5"
+              className="btn-primary text-xs py-2 px-4 flex items-center gap-1.5"
               title="Download Android app"
             >
               <Smartphone className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Get APK</span>
             </a>
-          )}
-
-          {installable && (
-            <button
-              onClick={handleInstall}
-              className="btn-primary text-xs py-2 px-4 flex items-center gap-1.5"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Install</span>
-            </button>
           )}
         </div>
       </div>
