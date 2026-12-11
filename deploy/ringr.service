@@ -1,0 +1,20 @@
+[Unit]
+Description=Ringr Audio Studio (FastAPI + uvicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/ringr/backend
+Environment=PORT=8000
+EnvironmentFile=-/opt/ringr/.env
+ExecStart=/opt/ringr/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=5
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Node
+node_modules/
+frontend/dist/
+
+# Ringr runtime data
+backend/static/uploads/*
+backend/static/exports/*
+backend/static/waveforms/*
+!backend/static/uploads/.gitkeep
+!backend/static/exports/.gitkeep
+!backend/static/waveforms/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
+NUL
+
+# Bundled ffmpeg binaries (too large for git; installed via apt on server)
+tools/ffmpeg/*.exe
+frontend/tsconfig.tsbuildinfo
