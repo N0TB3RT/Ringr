@@ -99,6 +99,10 @@ class ExportRequest(BaseModel):
 
 @app.get("/")
 def root():
+    # Serve the built frontend when available; otherwise API info (dev mode)
+    index_file = DIST_DIR / "index.html"
+    if index_file.exists():
+        return FileResponse(str(index_file))
     return {
         "app": "Ringr API",
         "version": "1.0.0",
